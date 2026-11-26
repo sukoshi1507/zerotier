@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# One-time root setup for the ZeroTier app (run by the app through sudo, or by hand: sudo /usr/lib/zerotier/zerotier-setup):
+# One-time root setup for the ZeroTier app (run by the app through sudo, or by hand: sudo /usr/lib/zerotier-cardputer/zerotier-setup):
 #   1. installs zerotier-one from ZeroTier's official apt repository when it is missing,
 #   2. enables and starts the service,
 #   3. copies its auth token to the calling user's home (mode 600), so the app needs no sudo afterwards.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Runs the root helper /usr/lib/zerotier/zerotier-setup (install zerotier-one, start it, copy the auth token) through
+//! Runs the root helper /usr/lib/zerotier-cardputer/zerotier-setup (install zerotier-one, start it, copy the auth token) through
 //! `sudo -S`, with a password typed in the application. It runs on its own thread because installing can take a
 //! minute: the screen polls the job and shows the helper's last line. No shell is involved and the password never
 //! appears in an argument, an environment variable or a log; it is wiped as soon as it is handed to sudo.
@@ -10,7 +10,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use zeroize::Zeroize;
 
-pub const HELPER: &str = "/usr/lib/zerotier/zerotier-setup";
+pub const HELPER: &str = "/usr/lib/zerotier-cardputer/zerotier-setup";
 const TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +55,7 @@ impl SetupJob {
     }
 }
 
-/// Runs `sudo -S -p "" /usr/lib/zerotier/zerotier-setup`. The password (empty when sudo needs none) is wiped.
+/// Runs `sudo -S -p "" /usr/lib/zerotier-cardputer/zerotier-setup`. The password (empty when sudo needs none) is wiped.
 pub fn start(password: &mut String) -> SetupJob {
     let mut cmd = Command::new("sudo");
     cmd.args(["-S", "-p", "", HELPER]);

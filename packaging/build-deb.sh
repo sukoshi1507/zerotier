@@ -25,27 +25,27 @@ BIN="$ROOT/target/aarch64-unknown-linux-gnu/release/zerotier"
 [ -x "$BIN" ] || { echo "missing $BIN" >&2; exit 1; }
 
 rm -rf "$STAGE"
-install -d -m 755 "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/zerotier" \
+install -d -m 755 "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/zerotier-cardputer" \
     "$STAGE/usr/share/APPLaunch/applications" "$STAGE/usr/share/APPLaunch/share/images" "$STAGE/usr/share/doc/zerotier-cardputer"
-install -m 755 "$BIN" "$STAGE/usr/bin/zerotier-cz"
-install -m 755 "$ROOT/packaging/zerotier-setup" "$STAGE/usr/lib/zerotier/zerotier-setup"
+install -m 755 "$BIN" "$STAGE/usr/bin/zerotier-cardputer"
+install -m 755 "$ROOT/packaging/zerotier-setup" "$STAGE/usr/lib/zerotier-cardputer/zerotier-setup"
 ICON=
 if [ -f "$ROOT/assets/images/zerotier.png" ]; then
     install -m 644 "$ROOT/assets/images/zerotier.png" "$STAGE/usr/share/APPLaunch/share/images/zerotier.png"
     ICON="Icon=share/images/zerotier.png"
 fi
-cat > "$STAGE/usr/share/APPLaunch/applications/zerotier-cz.desktop" <<DESKTOP
+cat > "$STAGE/usr/share/APPLaunch/applications/zerotier-cardputer.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=ZeroTier
 Comment=ZeroTier client for CardputerZero
-Exec=/usr/bin/zerotier-cz
+Exec=/usr/bin/zerotier-cardputer
 $ICON
 Terminal=false
 Categories=Network;
 StartupNotify=false
 DESKTOP
-chmod 644 "$STAGE/usr/share/APPLaunch/applications/zerotier-cz.desktop"
+chmod 644 "$STAGE/usr/share/APPLaunch/applications/zerotier-cardputer.desktop"
 install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/zerotier-cardputer/README.md"
 install -m 644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/zerotier-cardputer/copyright"
 

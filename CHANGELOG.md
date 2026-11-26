@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-11-26)
+
+- Store install-path rules: binary renamed `/usr/bin/zerotier-cardputer`, setup helper moved to `/usr/lib/zerotier-cardputer/zerotier-setup`.
+
 ## 1.0.0 (2026-11-26)
 
 - First version: list, connect, disconnect, join and leave networks through the local zerotier-one HTTP API; French and English.
