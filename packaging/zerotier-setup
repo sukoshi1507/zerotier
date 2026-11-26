@@ -1,0 +1,49 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# One-time root setup for the ZeroTier app (run by the app through sudo, or by hand: sudo /usr/lib/zerotier/zerotier-setup):
+#   1. installs zerotier-one from ZeroTier's official apt repository when it is missing,
+#   2. enables and starts the service,
+#   3. copies its auth token to the calling user's home (mode 600), so the app needs no sudo afterwards.
+# Safe to run again: every step is skipped when already done.
+set -eu
+
+[ "$(id -u)" = 0 ] || { echo "needs root: sudo $0" >&2; exit 1; }
+USER_NAME=${SUDO_USER:-}
+{ [ -n "$USER_NAME" ] && [ "$USER_NAME" != root ]; } || { echo "run it with sudo from the device user's account" >&2; exit 1; }
+HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
+TOKEN_SRC=/var/lib/zerotier-one/authtoken.secret
+
+quiet() { # runs a command, shows only its last lines when it fails
+    out=$("$@" 2>&1) || { echo "$out" | tail -n 3 >&2; return 1; }
+}
+
+if ! command -v zerotier-one >/dev/null 2>&1 && [ ! -x /usr/sbin/zerotier-one ]; then
+    echo "1/3 Adding the ZeroTier repository"
+    . /etc/os-release
+    CODENAME=${VERSION_CODENAME:-trixie}
+    command -v curl >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive; quiet apt-get install -y curl; }
+    install -d -m 755 /etc/apt/keyrings
+    curl -fsSL --max-time 30 https://download.zerotier.com/contact@zerotier.com.gpg -o /etc/apt/keyrings/zerotier.asc \
+        || { echo "cannot download the ZeroTier key (no Internet?)" >&2; exit 1; }
+    cat > /etc/apt/sources.list.d/zerotier.sources <<SRC
+Types: deb
+URIs: https://download.zerotier.com/debian/$CODENAME
+Suites: $CODENAME
+Components: main
+Signed-By: /etc/apt/keyrings/zerotier.asc
+SRC
+    echo "2/3 Installing zerotier-one"
+    export DEBIAN_FRONTEND=noninteractive
+    quiet apt-get update
+    quiet apt-get install -y zerotier-one
+else
+    echo "1/3 zerotier-one is installed"
+fi
+
+echo "3/3 Starting the service and the token"
+systemctl enable --now zerotier-one >/dev/null 2>&1 || systemctl start zerotier-one
+i=0
+while [ ! -r "$TOKEN_SRC" ] && [ "$i" -lt 150 ]; do sleep 0.1; i=$((i + 1)); done
+[ -r "$TOKEN_SRC" ] || { echo "the service did not create its token" >&2; exit 1; }
+install -m 600 -o "$USER_NAME" "$TOKEN_SRC" "$HOME_DIR/.zeroTierOneAuthToken"
+echo "ZeroTier is ready."

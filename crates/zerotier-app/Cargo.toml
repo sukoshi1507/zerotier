@@ -1,0 +1,15 @@
+[package]
+name = "zerotier-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ZeroTier client for the CardputerZero"
+
+[[bin]]
+name = "zerotier"
+path = "src/main.rs"
+
+[dependencies]
+zerotier-core = { path = "../zerotier-core" }
+zerotier-ui = { path = "../zerotier-ui" }
+zeroize = "1"
