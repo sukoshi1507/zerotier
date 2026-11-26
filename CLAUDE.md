@@ -6,4 +6,13 @@ simonartt/cardputer-zerotier (Python front end over zerotier-one). Created 2026-
 - Talks to zerotier-one over HTTP 127.0.0.1:9993 (`X-ZT1-Auth`), see crates/zerotier-core/src/api.rs. Token: ZT_TOKEN, ~/.zeroTierOneAuthToken.
 - Never add a sudoers rule; packaging/zerotier-setup is the one-time root step, run by the app through `sudo -S` (core/src/setup.rs, password typed on the device, never stored). It adds the official apt repo (download.zerotier.com, key over HTTPS, not pinned), installs zerotier-one, starts it, copies the token. Offered once at first start when zerotier-one or the token is missing; Enter on the problem screen offers it again. The store forbids maintainer scripts, hence no postinst.
 - Test: `mise x rust@stable -- cargo test --release`. Screens: `target/release/zerotier --demo --png out.png`.
-- Icon: tools/make_icon.py assets/images packaging (cartridge, amber triforce). TODO: run on the device, screenshots, app-builder.json + store submission, answers for a self-hosted controller (not needed yet).
+- Icon: tools/make_icon.py assets/images packaging (cartridge, amber triforce).
+
+## Status 2026-11-26
+- 1.0.0 released: https://github.com/sukoshi1507/zerotier (public, tag v1.0.0, .deb + zerotier-demo.mp4 in the release). Verified on a CardputerZero (all keys, managed IP reachable).
+- Store: first submission is PR CardputerZero/packages#906 (share code ZTCP, bin zerotier-cz, package zerotier-cardputer). It waits for a human maintainer; the demo video link is already posted in the PR. Later versions merge automatically.
+- Next version: bump `version` in Cargo.toml AND app-builder.json, CHANGELOG, `mise x rust@stable -- packaging/build-deb.sh`, push, `gh release create vX.Y.Z <deb>`, `gh repo sync sukoshi1507/packages`, then
+  `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_0=git@github.com: ~/AppBuilder/czdev publish --deb dist/<deb>` from the repo root.
+- Device: ask the user for the address (never commit it). It has this .deb, zerotier-one 1.16.2 (installed by our setup) and the token in ~/.zeroTierOneAuthToken.
+- Local videos (*.MOV, *.mp4) are git-ignored; IMG_2723.MOV at the root is the user's original recording.
+- Ideas not done: pin the ZeroTier apt key fingerprint, support a self-hosted controller, peer view.
