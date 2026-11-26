@@ -31,5 +31,4 @@ mise x rust@stable -- cargo test --release
 packaging/build-deb.sh                          # from the repo root: dist/ZeroTier_<v>_rev1_arm64.deb
 ```
 
-Status: first version; the screens and the API client are tested on the host, **not yet run on a device**
-(framebuffer and keyboard code are reused unchanged from ZeroTag).
+Status: 1.0.0, verified on a CardputerZero (join, connect, disconnect, leave; the managed IP answers pings).
