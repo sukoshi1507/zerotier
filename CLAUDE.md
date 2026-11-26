@@ -6,7 +6,7 @@ simonartt/cardputer-zerotier (Python front end over zerotier-one). Created 2026-
 - Talks to zerotier-one over HTTP 127.0.0.1:9993 (`X-ZT1-Auth`), see crates/zerotier-core/src/api.rs. Token: ZT_TOKEN, ~/.zeroTierOneAuthToken.
 - Never add a sudoers rule; packaging/zerotier-setup is the one-time root step, run by the app through `sudo -S` (core/src/setup.rs, password typed on the device, never stored). It adds the official apt repo (download.zerotier.com, key over HTTPS, not pinned), installs zerotier-one, starts it, copies the token. Offered once at first start when zerotier-one or the token is missing; Enter on the problem screen offers it again. The store forbids maintainer scripts, hence no postinst.
 - Test: `mise x rust@stable -- cargo test --release`. Screens: `target/release/zerotier --demo --png out.png`.
-- Icon: tools/make_icon.py assets/images packaging (cartridge, amber triforce).
+- Icon: ZeroStack family logo (assets/logo/zerotier.svg); tools/make_icon.py assets/images packaging renders it with rsvg-convert.
 
 ## Status 2026-11-26
 - 1.0.1 released (install paths renamed for the store rules; 1.0.0 had a bad path layout). 1.0.0 released: https://github.com/sukoshi1507/zerotier (public, tag v1.0.0, .deb + zerotier-demo.mp4 in the release). Verified on a CardputerZero (all keys, managed IP reachable); 1.0.1 install, API and setup helper checked over ssh, screen not rechecked.
