@@ -10,7 +10,7 @@ simonartt/cardputer-zerotier (Python front end over zerotier-one). Created 2026-
 
 ## Status 2026-11-26
 - 1.0.1 released (install paths renamed for the store rules; 1.0.0 had a bad path layout). 1.0.0 released: https://github.com/sukoshi1507/zerotier (public, tag v1.0.0, .deb + zerotier-demo.mp4 in the release). Verified on a CardputerZero (all keys, managed IP reachable); 1.0.1 install, API and setup helper checked over ssh, screen not rechecked.
-- Store: first submission is PR CardputerZero/packages#911 (#906 closed, failed the install-path rule: files in /usr/bin and /usr/lib must start with the package name; share code ZTCP, bin zerotier-cardputer, package zerotier-cardputer). It waits for a human maintainer; the demo video link is already posted in the PR. Later versions merge automatically.
+- Store: first submission is PR CardputerZero/packages#911 (#906 closed, failed the install-path rule: files in /usr/bin and /usr/lib must start with the package name; share code ZTCP, bin zerotier-cardputer, package zerotier-cardputer). It waits for a human maintainer; the demo video (v1.0.0 release asset) was first posted in #906 and re-posted in #911 on 2026-11-27. Later versions merge automatically.
 - Next version: bump `version` in Cargo.toml AND app-builder.json, CHANGELOG, `mise x rust@stable -- packaging/build-deb.sh`, push, `gh release create vX.Y.Z <deb>`, `gh repo sync sukoshi1507/packages`, then
   `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_0=git@github.com: ~/AppBuilder/czdev publish --deb dist/<deb>` from the repo root.
 - Device: ask the user for the address (never commit it). It has this .deb, zerotier-one 1.16.2 (installed by our setup) and the token in ~/.zeroTierOneAuthToken.
