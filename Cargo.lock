@@ -593,7 +593,7 @@ checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zerotier-app"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "zeroize",
  "zerotier-core",
@@ -602,7 +602,7 @@ dependencies = [
 
 [[package]]
 name = "zerotier-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "os_pipe",
@@ -614,7 +614,7 @@ dependencies = [
 
 [[package]]
 name = "zerotier-ui"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "ab_glyph",
  "memmap2",

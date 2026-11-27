@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-11-27)
+
+- New ZeroStack family icon.
+
 ## 1.0.1 (2026-11-26)
 
 - Store install-path rules: binary renamed `/usr/bin/zerotier-cardputer`, setup helper moved to `/usr/lib/zerotier-cardputer/zerotier-setup`.
