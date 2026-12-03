@@ -113,6 +113,11 @@ impl<Z: ZeroTier> App<Z> {
         }
     }
 
+    /// The screen must stay on: the help demo is showing, or the setup is running.
+    pub fn keeps_awake(&self, now: Instant) -> bool {
+        self.help_time(now).is_some() || self.setup.as_ref().is_some_and(|s| s.job.is_some())
+    }
+
     pub fn open_help(&mut self, now: Instant, offset: f32) {
         self.help = Some(Help { since: now, offset, frame: now, jumps: 0 });
         self.dirty = true;

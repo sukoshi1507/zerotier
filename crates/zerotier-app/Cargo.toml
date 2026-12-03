@@ -10,6 +10,7 @@ name = "zerotier"
 path = "src/main.rs"
 
 [dependencies]
+libc = "0.2"
 zerotier-core = { path = "../zerotier-core" }
 zerotier-ui = { path = "../zerotier-ui" }
 zeroize = "1"

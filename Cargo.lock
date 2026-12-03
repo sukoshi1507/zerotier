@@ -598,8 +598,9 @@ source = "git+https://github.com/sukoshi1507/zerostack-cardputer3d?tag=v0.3.0#fc
 
 [[package]]
 name = "zerotier-app"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
+ "libc",
  "zeroize",
  "zerostack-cardputer3d",
  "zerotier-core",
@@ -608,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "zerotier-core"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "chrono",
  "os_pipe",
@@ -620,7 +621,7 @@ dependencies = [
 
 [[package]]
 name = "zerotier-ui"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "ab_glyph",
  "memmap2",

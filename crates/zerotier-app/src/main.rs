@@ -8,13 +8,14 @@
 
 mod app;
 mod fb;
+mod gh0st;
 
 use zerostack_cardputer3d::chiptune::{self, Track};
 use zerostack_cardputer3d::player::Player;
 use zerotier_ui::demo::TIMELINE;
 use app::App;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use zerotier_core::api::{Error, LocalApi, Network, Node, ZeroTier};
 use zerotier_core::input::{KeyRouter, Keypad, Routed};
 use zerotier_ui::{screens, Canvas, Fonts, Lang, SCREEN_H, SCREEN_W};
@@ -99,10 +100,16 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
     let mut router = KeyRouter::default();
     // The music of the help demo, and the scene jump it was started after.
     let mut sound: Option<(u32, Player)> = None;
-    while !app.want_quit {
+    gh0st::catch_signals();
+    let mut shell = gh0st::Shell::new(Instant::now());
+    while !app.want_quit && !gh0st::quit_requested() {
         let now = Instant::now();
+        if shell.follow(now, &mut keypads, &mut router, Keypad::discover) == Some(gh0st::Change::Resume) {
+            framebuffer.invalidate();
+        }
         for kp in &mut keypads {
             for ev in kp.poll() {
+                shell.touch(now);
                 for r in router.on_event(ev, now) {
                     if let Routed::Down(key) = r {
                         app.on_key(key, now);
@@ -111,7 +118,8 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
             }
         }
         app.tick(now);
-        match app.help_time(now).filter(|_| !app.muted) {
+        shell.link.awake(app.keeps_awake(now));
+        match app.help_time(now).filter(|_| !app.muted && !shell.behind) {
             Some(t) if sound.as_ref().map(|s| s.0) != Some(app.help_jumps()) => {
                 drop(sound.take()); // the old player goes first
                 let offset = t.rem_euclid(TIMELINE.length());
@@ -126,12 +134,12 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
                 fonts = f;
             }
         }
-        if app.take_dirty() {
+        if shell.frame(app.take_dirty(), now) {
             screens::render(&mut canvas, &fonts, &app.view(now));
             if let Err(e) = framebuffer.present(&canvas) {
                 eprintln!("zerotier: framebuffer: {e}");
             }
         }
-        std::thread::sleep(Duration::from_millis(20));
+        shell.sleep(keypads.iter().map(Keypad::fd), now);
     }
 }

@@ -31,8 +31,8 @@ install -m 755 "$BIN" "$STAGE/usr/bin/zerotier-cardputer"
 install -m 755 "$ROOT/packaging/zerotier-setup" "$STAGE/usr/lib/zerotier-cardputer/zerotier-setup"
 ICON=
 if [ -f "$ROOT/assets/images/zerotier.png" ]; then
-    install -m 644 "$ROOT/assets/images/zerotier.png" "$STAGE/usr/share/APPLaunch/share/images/zerotier.png"
-    ICON="Icon=share/images/zerotier.png"
+    install -m 644 "$ROOT/assets/images/zerotier.png" "$STAGE/usr/share/APPLaunch/share/images/zerotier-cardputer.png"
+    ICON="Icon=share/images/zerotier-cardputer.png"
 fi
 cat > "$STAGE/usr/share/APPLaunch/applications/zerotier-cardputer.desktop" <<DESKTOP
 [Desktop Entry]
@@ -40,6 +40,7 @@ Type=Application
 Name=ZeroTier
 Comment=ZeroTier client for CardputerZero
 Exec=/usr/bin/zerotier-cardputer
+X-Gh0st-Permissions=network
 $ICON
 Terminal=false
 Categories=Network;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5 (2026-12-03)
+
+- Gh0st OS: closing the app (Esc held, SIGTERM) now takes its normal way out, in a few milliseconds.
+- The app speaks the Gh0st OS shell link: it pauses cleanly behind other apps, and the screen stays on during the help demo and the setup.
+- The screen and the keyboard are those the launcher names (`LV_LINUX_FBDEV_DEVICE`, `LV_LINUX_KEYBOARD_DEVICE`), with
+  the previous detection as a fallback.
+- A quiet app wakes 4 times a second instead of 50, and still answers a key at once.
+- `.desktop` file: `X-Gh0st-Permissions=network`; the icon is named after the package.
+
 ## 1.0.4 (2026-12-03)
 
 - `H` (or Fn+H) opens the help as a small demo with its chiptune, opening on a 3D model of the
