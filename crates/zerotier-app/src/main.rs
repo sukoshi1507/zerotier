@@ -9,6 +9,7 @@
 mod app;
 mod fb;
 mod gh0st;
+mod settings;
 
 use zerostack_cardputer3d::chiptune::{self, Track};
 use zerostack_cardputer3d::player::Player;
@@ -62,7 +63,7 @@ fn fail(msg: &str) -> ! {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/tmp".into()));
-    let lang = lang_from_env();
+    let lang = settings::lang_file().and_then(|p| settings::load_lang(&p)).unwrap_or_else(lang_from_env);
     if args.iter().any(|a| a == "--demo") {
         run(Box::new(|| Ok(Demo)), lang, &args);
     } else {
@@ -76,6 +77,7 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
     // `--sandbox`: shows the sandbox screens on a PC.
     app.sandboxed = args.iter().any(|a| a == "--sandbox") || zerotier_core::setup::no_new_privs();
     let mut canvas = Canvas::new(SCREEN_W, SCREEN_H, 0);
+    let mut saved_lang = app.lang;
     let now = Instant::now();
     app.tick(now);
     // `--help-at SECONDS`: opens the help demo at that instant (screenshots).
@@ -128,6 +130,12 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
             }
             Some(_) => {}
             None => sound = None,
+        }
+        if app.lang != saved_lang {
+            saved_lang = app.lang;
+            if let Some(Err(e)) = settings::lang_file().map(|p| settings::save_lang(&p, saved_lang)) {
+                eprintln!("zerotier: the language could not be saved: {e}");
+            }
         }
         if !fonts.serves(app.lang) {
             if let Ok(f) = Fonts::load(app.lang) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 (2026-12-03)
+
+- The top bar shows the language key (`F2`) and the current language.
+- The language chosen with `F2` is kept for the next launch (`~/.config/zerotier-cardputer/lang`).
+
 ## 1.0.5 (2026-12-03)
 
 - Gh0st OS: closing the app (Esc held, SIGTERM) now takes its normal way out, in a few milliseconds.

@@ -83,7 +83,9 @@ pub fn render(canvas: &mut Canvas, fonts: &Fonts, v: &View) {
     }
     let online = v.node.is_some_and(|n| n.online);
     let addr = v.node.map(|n| n.address.as_str()).unwrap_or("");
-    p.bar("ZeroTier", addr, tr(l, if online { Str::Online } else { Str::Offline }), online);
+    let state = tr(l, if online { Str::Online } else { Str::Offline });
+    p.bar("ZeroTier", addr, state, online);
+    p.lang_key(state, l.code());
 
     match (v.problem, v.networks.is_empty()) {
         (Some(pr), _) => problem(&mut p, l, pr),
