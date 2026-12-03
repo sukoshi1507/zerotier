@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4 (2026-12-03)
+
+- `H` (or Fn+H) opens the help as a small demo with its chiptune, opening on a 3D model of the
+  CardputerZero: what ZeroTier is for, what it needs, how to use it,
+  then the ZeroTier address of the device and its network addresses, and the web console (my.zerotier.com). Left/Right
+  or Z/C change scene, `M` cuts the sound, Esc goes back.
+- Gh0st OS 0.6.0: in the app sandbox `sudo` cannot give root, so the setup screen no longer asks for a password that
+  cannot work. It shows the command to type in the Terminal (`Enter` then looks again), or how to turn Isolation off.
+
 ## 1.0.3 (2026-12-01)
 
 - Fixes the app not starting on a stock Debian image: it asked for `NotoSansCJK-Medium.ttc`, which the `fonts-noto-cjk` package does not ship (only Regular and Bold), and quit at once with nothing on screen. The fonts now fall back from Medium to Bold to Regular, so any Noto Sans CJK file is enough.

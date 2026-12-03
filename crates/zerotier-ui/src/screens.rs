@@ -27,6 +27,8 @@ pub enum Modal {
 
 /// The password prompt of the one-time setup. The password itself never reaches the renderer: only its length.
 pub struct SetupView<'a> {
+    /// sudo is blocked: show the two ways out instead of the password prompt.
+    pub sandboxed: bool,
     pub install: bool,
     pub password_len: usize,
     pub busy: bool,
@@ -35,6 +37,8 @@ pub struct SetupView<'a> {
 }
 
 pub struct View<'a> {
+    /// The help demo, when it is open: seconds since its start. It covers everything else.
+    pub help: Option<f32>,
     pub setup: Option<SetupView<'a>>,
     pub lang: Lang,
     pub node: Option<&'a Node>,
@@ -69,6 +73,11 @@ pub fn render(canvas: &mut Canvas, fonts: &Fonts, v: &View) {
     let mut p = Painter { canvas, fonts };
     p.frame();
     let l = v.lang;
+    if let Some(t) = v.help {
+        let ips = v.networks.iter().flat_map(|n| n.addresses.iter().map(String::as_str)).take(2).collect();
+        let help = crate::demo::HelpView { t, address: v.node.map(|n| n.address.as_str()), ips };
+        return crate::demo::render(p.canvas, p.fonts, l, &help);
+    }
     if let Some(sv) = &v.setup {
         return setup(&mut p, l, sv);
     }
@@ -89,7 +98,7 @@ pub fn render(canvas: &mut Canvas, fonts: &Fonts, v: &View) {
     match v.modal {
         Modal::None if v.problem.is_some() => {
             let key = tr(l, Str::KeySetup);
-            p.footer(&[("Ent", key), ("Esc", tr(l, Str::KeyExit))], banner);
+            p.footer(&[("Ent", key), ("H", tr(l, Str::KeyHelp)), ("Esc", tr(l, Str::KeyExit))], banner);
         }
         Modal::None => {
             let hints = [
@@ -97,7 +106,7 @@ pub fn render(canvas: &mut Canvas, fonts: &Fonts, v: &View) {
                 ("D", tr(l, Str::KeyDisconnect)),
                 ("N", tr(l, Str::KeyJoin)),
                 ("L", tr(l, Str::KeyLeave)),
-                ("R", tr(l, Str::KeyRefresh)),
+                ("H", tr(l, Str::KeyHelp)),
             ];
             p.footer(&hints, banner);
         }
@@ -116,6 +125,15 @@ pub fn render(canvas: &mut Canvas, fonts: &Fonts, v: &View) {
 fn setup(p: &mut Painter, l: Lang, v: &SetupView) {
     let t = |s: Str| tr(l, s);
     p.bar("ZeroTier", t(Str::SetupTitle), t(Str::Offline), false);
+    if v.sandboxed {
+        p.paragraph(t(Str::SandboxTerminal), 10, TEXT, 14, CONTENT_TOP + 6, SCREEN_W - 28);
+        p.canvas.bordered(8, 70, SCREEN_W - 16, 30, BAR, 2, ACCENT);
+        p.text("sudo /usr/lib/zerotier-cardputer/", 11, true, PRIMARY, 14, 72, Some(SCREEN_W - 24));
+        p.text("zerotier-setup", 11, true, PRIMARY, 14, 85, Some(SCREEN_W - 24));
+        p.paragraph(t(Str::SandboxIsolation), 9, DIM, 14, 106, SCREEN_W - 28);
+        p.footer(&[("Ent", t(Str::KeyRefresh)), ("Esc", t(Str::KeyCancel))], None);
+        return;
+    }
     let text = t(if v.install { Str::SetupInstallText } else { Str::SetupAuthText });
     p.paragraph(text, 10, TEXT, 14, CONTENT_TOP + 6, SCREEN_W - 28);
     p.text(t(Str::Password), 9, false, DIM, 14, 86, Some(SCREEN_W - 28));
@@ -244,11 +262,11 @@ mod tests {
             for problem in [None, Some(Problem::NotInstalled), Some(Problem::NoToken), Some(Problem::Unreachable), Some(Problem::Denied)] {
                 for lang in [Lang::Fr, Lang::En, Lang::Ja, Lang::Zh] {
                     for list in [&nets[..], &[][..]] {
-                        let v = View { setup: None, lang, node: Some(&node), networks: list, selected: 1.min(list.len().saturating_sub(1)), problem, banner: None, modal };
+                        let v = View { help: None, setup: None, lang, node: Some(&node), networks: list, selected: 1.min(list.len().saturating_sub(1)), problem, banner: None, modal };
                         let mut c = Canvas::new(SCREEN_W, SCREEN_H, 0);
                         render(&mut c, if lang == Lang::Zh { &zh } else { &ja }, &v);
                         for (install, busy, message) in [(true, false, None), (false, true, Some("2/3 Installing zerotier-one")), (true, false, Some("Password refused"))] {
-                            let v = View { setup: Some(SetupView { install, password_len: 5, busy, message }), lang, node: Some(&node), networks: list, selected: 0, problem, banner: None, modal };
+                            let v = View { help: None, setup: Some(SetupView { sandboxed: false, install, password_len: 5, busy, message }), lang, node: Some(&node), networks: list, selected: 0, problem, banner: None, modal };
                             render(&mut c, if lang == Lang::Zh { &zh } else { &ja }, &v);
                         }
                     }

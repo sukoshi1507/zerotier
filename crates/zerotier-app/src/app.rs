@@ -7,11 +7,22 @@ use zerotier_core::api::{valid_nwid, Error, Network, Node, ZeroTier};
 use zerotier_core::input::Key;
 use zerotier_core::setup::{self, SetupJob, Status as SetupStatus};
 use zeroize::Zeroize;
+use zerotier_ui::demo::TIMELINE;
 use zerotier_ui::i18n::{tr, Lang, Str};
 use zerotier_ui::screens::{Modal, Problem, SetupView, View};
 
 pub const REFRESH: Duration = Duration::from_secs(5);
 pub const BANNER: Duration = Duration::from_secs(3);
+/// About 25 pictures a second while the help demo runs.
+const FRAME: Duration = Duration::from_millis(40);
+
+/// The help demo being shown.
+struct Help {
+    since: Instant,
+    offset: f32,
+    frame: Instant,
+    jumps: u32,
+}
 
 /// The one-time setup prompt (install / start the service, copy the token).
 struct Setup {
@@ -25,9 +36,13 @@ pub type Connect<Z> = Box<dyn Fn() -> Result<Z, Error>>;
 
 pub struct App<Z: ZeroTier> {
     connect: Connect<Z>,
+    help: Option<Help>,
+    pub muted: bool,
     setup: Option<Setup>,
     /// The setup is proposed by itself once; after that only on Enter from the problem screen.
     offered: bool,
+    /// sudo cannot work here: the setup screen says what to do instead of asking for the password.
+    pub sandboxed: bool,
     api: Result<Z, Error>,
     pub lang: Lang,
     pub node: Option<Node>,
@@ -56,8 +71,11 @@ impl<Z: ZeroTier> App<Z> {
         Self {
             api: connect(),
             connect,
+            help: None,
+            muted: false,
             setup: None,
             offered: false,
+            sandboxed: false,
             lang,
             node: None,
             networks: Vec::new(),
@@ -77,8 +95,10 @@ impl<Z: ZeroTier> App<Z> {
 
     pub fn view(&self, now: Instant) -> View<'_> {
         View {
+            help: self.help_time(now),
             setup: self.setup.as_ref().map(|s| SetupView {
                 install: s.install,
+                sandboxed: self.sandboxed,
                 password_len: s.password.chars().count(),
                 busy: s.job.is_some(),
                 message: s.job.as_ref().map(|j| j.last_line.as_str()).filter(|l| !l.is_empty()).or(s.message.as_deref()),
@@ -90,6 +110,43 @@ impl<Z: ZeroTier> App<Z> {
             problem: self.problem,
             banner: self.banner.as_ref().filter(|b| now.duration_since(b.2) < BANNER).map(|b| (b.0.clone(), b.1)),
             modal: &self.modal,
+        }
+    }
+
+    pub fn open_help(&mut self, now: Instant, offset: f32) {
+        self.help = Some(Help { since: now, offset, frame: now, jumps: 0 });
+        self.dirty = true;
+    }
+
+    /// Seconds into the help demo, when it is open.
+    pub fn help_time(&self, now: Instant) -> Option<f32> {
+        self.help.as_ref().map(|h| h.offset + now.duration_since(h.since).as_secs_f32())
+    }
+
+    /// Changes each time the user jumps to another scene: the music then restarts from there.
+    pub fn help_jumps(&self) -> u32 {
+        self.help.as_ref().map_or(0, |h| h.jumps)
+    }
+
+    fn on_help_key(&mut self, key: Key, now: Instant) {
+        let Some(t) = self.help_time(now) else { return };
+        let dir = match key {
+            Key::Right | Key::Char('c' | 'C') => 1,
+            Key::Left | Key::Char('z' | 'Z') => -1,
+            Key::Esc | Key::Help | Key::Char('h' | 'H') => {
+                self.help = None;
+                return;
+            }
+            Key::Char('m' | 'M') => {
+                self.muted = !self.muted;
+                return;
+            }
+            _ => return,
+        };
+        if let Some(h) = self.help.as_mut() {
+            h.offset = TIMELINE.jump(t, dir);
+            h.since = now;
+            h.jumps += 1;
         }
     }
 
@@ -164,7 +221,20 @@ impl<Z: ZeroTier> App<Z> {
         self.dirty = true;
     }
 
-    fn on_setup_key(&mut self, key: Key) {
+    fn on_setup_key(&mut self, key: Key, now: Instant) {
+        if self.sandboxed {
+            match key {
+                Key::Esc => self.close_setup(),
+                // the setup may have been run in the Terminal meanwhile: look again
+                Key::Enter => {
+                    self.close_setup();
+                    self.api = (self.connect)();
+                    self.refresh(now);
+                }
+                _ => {}
+            }
+            return;
+        }
         let Some(s) = self.setup.as_mut() else { return };
         if s.job.is_some() {
             return; // running: nothing to type, and cancelling would leave a half-installed service
@@ -185,6 +255,12 @@ impl<Z: ZeroTier> App<Z> {
 
     pub fn tick(&mut self, now: Instant) {
         self.poll_setup(now);
+        if let Some(h) = self.help.as_mut() {
+            if now.duration_since(h.frame) >= FRAME {
+                h.frame = now;
+                self.dirty = true;
+            }
+        }
         if self.setup.is_some() {
             return;
         }
@@ -218,8 +294,14 @@ impl<Z: ZeroTier> App<Z> {
 
     pub fn on_key(&mut self, key: Key, now: Instant) {
         self.dirty = true;
+        if self.help.is_some() {
+            return self.on_help_key(key, now);
+        }
+        if key == Key::Help && !self.setup.as_ref().is_some_and(|s| s.job.is_some()) {
+            return self.open_help(now, 0.0);
+        }
         if self.setup.is_some() {
-            return self.on_setup_key(key);
+            return self.on_setup_key(key, now);
         }
         match self.modal.clone() {
             Modal::None => self.on_list_key(key, now),
@@ -267,6 +349,7 @@ impl<Z: ZeroTier> App<Z> {
             Key::Enter if self.problem.is_some() => self.open_setup(),
             Key::Up => self.selected = self.selected.saturating_sub(1),
             Key::Down => self.selected = (self.selected + 1).min(self.networks.len().saturating_sub(1)),
+            Key::Char('h' | 'H') => self.open_help(now, 0.0),
             Key::F2 => self.lang = self.lang.next(),
             Key::Char('r') | Key::Char('R') => self.refresh(now),
             Key::Char('n') | Key::Char('N') => self.modal = Modal::Join(String::new()),
@@ -418,5 +501,46 @@ mod tests {
         assert_eq!(app.view(now).setup.unwrap().password_len, 3);
         app.on_key(Key::Backspace, now);
         assert_eq!(app.view(now).setup.unwrap().password_len, 2);
+    }
+
+    #[test]
+    fn in_the_sandbox_no_password_is_asked_and_enter_looks_again() {
+        let now = Instant::now();
+        let tries = std::rc::Rc::new(std::cell::Cell::new(0));
+        let t = tries.clone();
+        let mut app: App<Fake> = App::new(
+            Box::new(move || {
+                t.set(t.get() + 1);
+                if t.get() < 2 { Err(Error::NotInstalled) } else { Ok(Fake::default()) }
+            }),
+            Lang::En,
+        );
+        app.sandboxed = true;
+        app.tick(now);
+        app.on_key(Key::Char('p'), now);
+        let sv = app.view(now).setup.expect("offered");
+        assert!(sv.sandboxed && sv.password_len == 0 && !sv.busy);
+        app.on_key(Key::Enter, now); // the setup was run in the Terminal
+        assert!(app.view(now).setup.is_none());
+        assert_eq!(app.problem, None);
+    }
+
+    #[test]
+    fn the_help_opens_on_h_jumps_between_scenes_and_esc_only_closes_it() {
+        let now = Instant::now();
+        let mut app = App::new(Box::new(|| Ok(Fake::default())), Lang::En);
+        app.tick(now);
+        app.on_key(Key::Char('h'), now);
+        assert_eq!(app.view(now).help, Some(0.0));
+        app.on_key(Key::Right, now);
+        assert_eq!(app.help_time(now), Some(TIMELINE.starts()[1]));
+        assert_eq!(app.help_jumps(), 1);
+        app.on_key(Key::Char('m'), now);
+        assert!(app.muted);
+        app.take_dirty();
+        app.tick(now + FRAME);
+        assert!(app.take_dirty(), "the demo moves");
+        app.on_key(Key::Esc, now);
+        assert!(app.view(now).help.is_none() && !app.want_quit);
     }
 }

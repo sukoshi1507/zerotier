@@ -13,3 +13,4 @@ path = "src/main.rs"
 zerotier-core = { path = "../zerotier-core" }
 zerotier-ui = { path = "../zerotier-ui" }
 zeroize = "1"
+zerostack-cardputer3d = { git = "https://github.com/sukoshi1507/zerostack-cardputer3d", tag = "v0.3.0" }

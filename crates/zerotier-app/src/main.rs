@@ -9,6 +9,9 @@
 mod app;
 mod fb;
 
+use zerostack_cardputer3d::chiptune::{self, Track};
+use zerostack_cardputer3d::player::Player;
+use zerotier_ui::demo::TIMELINE;
 use app::App;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -69,9 +72,15 @@ fn main() {
 fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
     let mut fonts = Fonts::load(lang).unwrap_or_else(|e| fail(&e));
     let mut app = App::new(connect, lang);
+    // `--sandbox`: shows the sandbox screens on a PC.
+    app.sandboxed = args.iter().any(|a| a == "--sandbox") || zerotier_core::setup::no_new_privs();
     let mut canvas = Canvas::new(SCREEN_W, SCREEN_H, 0);
     let now = Instant::now();
     app.tick(now);
+    // `--help-at SECONDS`: opens the help demo at that instant (screenshots).
+    if let Some(t) = arg_value(args, "--help-at").and_then(|s| s.parse().ok()) {
+        app.open_help(now, t);
+    }
 
     if let Some(out) = arg_value(args, "--png") {
         screens::render(&mut canvas, &fonts, &app.view(now));
@@ -88,6 +97,8 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
         eprintln!("zerotier: no keyboard found in /dev/input (the screen still works)");
     }
     let mut router = KeyRouter::default();
+    // The music of the help demo, and the scene jump it was started after.
+    let mut sound: Option<(u32, Player)> = None;
     while !app.want_quit {
         let now = Instant::now();
         for kp in &mut keypads {
@@ -100,6 +111,16 @@ fn run<Z: ZeroTier>(connect: app::Connect<Z>, lang: Lang, args: &[String]) {
             }
         }
         app.tick(now);
+        match app.help_time(now).filter(|_| !app.muted) {
+            Some(t) if sound.as_ref().map(|s| s.0) != Some(app.help_jumps()) => {
+                drop(sound.take()); // the old player goes first
+                let offset = t.rem_euclid(TIMELINE.length());
+                let player = Player::lazy(|| chiptune::pcm(Track::Demo), chiptune::RATE, offset);
+                sound = Some((app.help_jumps(), player));
+            }
+            Some(_) => {}
+            None => sound = None,
+        }
         if !fonts.serves(app.lang) {
             if let Ok(f) = Fonts::load(app.lang) {
                 fonts = f;

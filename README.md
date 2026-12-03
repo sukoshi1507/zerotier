@@ -12,10 +12,13 @@ service, which must be installed (`sudo apt install zerotier-one`).
 
 - **No `sudo` rule.** The original runs `sudo zerotier-cli` through a `NOPASSWD` rule. Here the app speaks the
   service's local HTTP API (`127.0.0.1:9993`) itself, with your own copy of the auth token
-  (`~/.zeroTierOneAuthToken`, mode 600), created by the setup the app offers at the first start (it also installs `zerotier-one` from the official ZeroTier apt repository if missing, and starts the service; you type your sudo password on the device keyboard, it is never stored). By hand: `sudo /usr/lib/zerotier-cardputer/zerotier-setup`.
+  (`~/.zeroTierOneAuthToken`, mode 600), created by the setup the app offers at the first start (it also installs `zerotier-one` from the official ZeroTier apt repository if missing, and starts the service; you type your sudo password on the device keyboard, it is never stored). By hand: `sudo /usr/lib/zerotier-cardputer/zerotier-setup`. On Gh0st OS 0.6.0 `sudo` cannot work inside the app sandbox: type that command in the Terminal, or turn Isolation off in Settings > Apps > ZeroTier.
 - No Python, Pillow or numpy: one static binary.
 - Leave a network (`L`) as well as join / connect / disconnect.
 - French, English, Japanese and Simplified Chinese (`F2`).
+
+`H` (or Fn+H) opens the help, a small demo: purpose, requirements, keys, the ZeroTier address of the device and the web
+console, my.zerotier.com. Left/Right or Z/C change scene, `M` cuts the sound.
 
 ## Keys
 

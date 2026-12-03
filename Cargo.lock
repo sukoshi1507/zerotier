@@ -592,17 +592,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
+name = "zerostack-cardputer3d"
+version = "0.3.0"
+source = "git+https://github.com/sukoshi1507/zerostack-cardputer3d?tag=v0.3.0#fc0c72d3a9fea25af8796290022ae689b77675ac"
+
+[[package]]
 name = "zerotier-app"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "zeroize",
+ "zerostack-cardputer3d",
  "zerotier-core",
  "zerotier-ui",
 ]
 
 [[package]]
 name = "zerotier-core"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "chrono",
  "os_pipe",
@@ -614,10 +620,11 @@ dependencies = [
 
 [[package]]
 name = "zerotier-ui"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "ab_glyph",
  "memmap2",
+ "zerostack-cardputer3d",
  "zerotier-core",
 ]
 

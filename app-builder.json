@@ -1,7 +1,7 @@
 {
   "app_name": "ZeroTier",
   "package_name": "zerotier-cardputer",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "ZeroTier client for CardputerZero: join, connect, disconnect and leave networks",
   "store": {
     "summary": "Manage your ZeroTier networks from the CardputerZero keyboard",

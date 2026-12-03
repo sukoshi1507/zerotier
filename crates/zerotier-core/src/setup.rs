@@ -55,6 +55,16 @@ impl SetupJob {
     }
 }
 
+/// True when this process may not gain privileges (`NoNewPrivs: 1`), as in the per-app sandbox of Gh0st OS: sudo
+/// cannot give root there.
+pub fn no_new_privs() -> bool {
+    std::fs::read_to_string("/proc/self/status").is_ok_and(|t| parse_no_new_privs(&t))
+}
+
+fn parse_no_new_privs(status: &str) -> bool {
+    status.lines().find_map(|l| l.strip_prefix("NoNewPrivs:")).is_some_and(|v| v.trim() == "1")
+}
+
 /// Runs `sudo -S -p "" /usr/lib/zerotier-cardputer/zerotier-setup`. The password (empty when sudo needs none) is wiped.
 pub fn start(password: &mut String) -> SetupJob {
     let mut cmd = Command::new("sudo");
@@ -161,6 +171,13 @@ pub fn start_command(mut cmd: Command, password: &mut String) -> SetupJob {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_sandbox_flag_is_read_from_proc_status() {
+        assert!(super::parse_no_new_privs("Name:\tx\nNoNewPrivs:\t1\n"));
+        assert!(!super::parse_no_new_privs("Name:\tx\nNoNewPrivs:\t0\n"));
+        assert!(!super::parse_no_new_privs("Name:\tx\n"));
+    }
+
     use super::*;
 
     fn fake(script: &str) -> Command {

@@ -3,6 +3,7 @@
 //! The look (Famicom frame, palette, canvas, fonts) is shared with ZeroTag.
 
 pub mod canvas;
+pub mod demo;
 pub mod font;
 pub mod i18n;
 pub mod screens;
